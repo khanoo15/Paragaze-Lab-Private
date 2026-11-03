@@ -112,7 +112,7 @@ def assign():
 @app.route("/api/schedule")
 def schedule():
     """Pre-generated, seeded interruption + probe schedule for one task (seconds from task start)."""
-    group, sec, seed = request.args.get("group"), float(request.args.get("sec", 480)), request.args.get("seed", "1")
+    group, sec, seed = request.args.get("group"), float(request.args.get("sec", 420)), request.args.get("seed", "1")
     rnd = random.Random(seed)
     ext, t = [], rnd.uniform(25, 45)
     if group == "B":

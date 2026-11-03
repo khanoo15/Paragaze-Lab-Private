@@ -81,7 +81,7 @@ async function setup(){
    <p class="hint">Group and order are pre-filled by alternating assignment (counterbalanced). ${a.demo?'<b>DEMO mode: short tasks.</b>':''}</p>
    <button id="go">Start session</button></div>`);
   $('#go').onclick=async()=>{ if(!$('#consent').checked) return alert('Consent is required.');
-    CFG.pid=$('#pid').value; CFG.group=$('#grp').value; CFG.order=$('#ord').value.split(','); CFG.sec=CFG.demo?150:480;
+    CFG.pid=$('#pid').value; CFG.group=$('#grp').value; CFG.order=$('#ord').value.split(','); CFG.sec=CFG.demo?150:420;
     const r=await post('/api/session/start',{participant:CFG.pid,group:CFG.group,order:CFG.order}); CFG.backend=r.backend; await calibration(); };
 }
 

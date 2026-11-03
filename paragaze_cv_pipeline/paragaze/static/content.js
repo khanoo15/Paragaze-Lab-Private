@@ -1,21 +1,29 @@
-// Task material. Replace/extend with longer texts for the real study (aim: ~8 min of reading).
+// Task material. Replace/extend with longer texts for the real study (aim: ~7 min of reading).
 const READING = [
  { title: "How sleep shapes memory",
    paras: [
-    "During the day the brain records experiences quickly but loosely. Much of this early trace lives in the hippocampus, a structure that is good at capturing new episodes but poor at storing them for years. Sleep gives the brain a quiet period in which these traces can be replayed and gradually transferred to the cortex, where they are woven into existing knowledge.",
-    "Researchers distinguish two broad kinds of sleep that contribute differently. Slow-wave sleep, dominant early in the night, is associated with the consolidation of facts and events. Rapid-eye-movement sleep, which becomes longer toward morning, is linked to emotional memories and to finding unexpected links between ideas. Cutting a night short therefore removes more of one kind than the other, depending on which end of the night is lost.",
-    "Studies in which volunteers learned word pairs and were tested twelve hours later consistently find that those who slept in between remember more than those who stayed awake for the same period. The difference is not simply that waking life adds interference; even a short nap of about an hour can protect new material, which suggests an active process rather than passive shelter."],
-   q: [ {after: 0, q: "Which brain structure holds early, loosely stored traces?", o: ["Cerebellum", "Hippocampus", "Brain stem"], a: 1},
+    "During the day, the brain records new experiences quickly in the hippocampus. Sleep gives the brain a quiet window to replay these traces and transfer them to the cortex for long-term storage.",
+    "Slow-wave sleep dominates the early part of the night and helps consolidate facts and events. Cutting early sleep short mainly impairs factual recall.",
+    "Rapid-eye-movement (REM) sleep becomes longer toward morning. It supports emotional memory processing and helps form creative connections between ideas.",
+    "In word-pair experiments, volunteers who slept between learning and testing remembered significantly more than those who stayed awake for the same twelve-hour period.",
+    "Even a one-hour daytime nap can protect newly learned material from being forgotten, showing that sleep actively strengthens memory rather than merely blocking distractions."],
+   q: [ {after: 0, q: "Which brain structure initially holds new daily experiences?", o: ["Cerebellum", "Hippocampus", "Brain stem"], a: 1},
         {after: 1, q: "Which sleep stage is linked to consolidating facts and events?", o: ["Slow-wave sleep", "REM sleep", "Light dozing"], a: 0},
-        {after: 2, q: "What do the word-pair studies suggest about sleep?", o: ["It only reduces interference", "It is an active protective process", "It has no effect after 12 hours"], a: 1} ] },
+        {after: 2, q: "When does REM sleep become longest during the night?", o: ["Right at bedtime", "Toward morning", "Only during naps"], a: 1},
+        {after: 3, q: "What did the twelve-hour word-pair studies show?", o: ["Sleepers remembered more than awake participants", "Awake participants performed better", "Sleep made no difference"], a: 0},
+        {after: 4, q: "What does the effect of a one-hour nap suggest about sleep?", o: ["It only reduces interference", "It actively strengthens memory", "It erases old memories"], a: 1} ] },
  { title: "Why cities run hotter than the countryside",
    paras: [
-    "On a calm summer night a city can be several degrees warmer than the farmland around it. This urban heat island effect has a few causes that add up. Dark roofs and asphalt absorb sunlight during the day and release it slowly after sunset, so the streets are still giving off heat when rural ground has already cooled.",
-    "Vegetation matters too. Plants and moist soil cool the air by evaporating water, whereas sealed surfaces shed rain into drains almost at once. Tall buildings also trap heat between them and slow the wind that would otherwise carry it away, while air conditioners, vehicles and industry add heat directly.",
-    "Planners have a toolbox of responses: lighter-coloured roofing, street trees, small parks and green roofs, and corridors that keep air moving. Trees are particularly effective because they provide shade and evaporative cooling together, but they need space for roots and regular watering during their first years."],
-   q: [ {after: 0, q: "Why are city streets still warm after sunset?", o: ["Dark surfaces release stored heat slowly", "There is less sunlight", "Winds are stronger"], a: 0},
-        {after: 1, q: "How do plants cool the surrounding air?", o: ["By reflecting light", "By evaporating water", "By blocking all wind"], a: 1},
-        {after: 2, q: "Why are trees an especially effective response?", o: ["They give shade and evaporative cooling", "They need no care", "They replace roofs"], a: 0} ] }
+    "On calm summer nights, cities can be several degrees warmer than nearby rural areas—a phenomenon known as the urban heat island effect.",
+    "Dark roofs and asphalt absorb sunlight all day and release that stored heat slowly after sunset, keeping city streets warm long into the night.",
+    "Rural plants and moist soil cool the air naturally by evaporating water, whereas paved city surfaces quickly channel rainwater into underground drains.",
+    "Tall buildings trap warm air in narrow street canyons and block cooling winds, while cars, factories, and air conditioners pump extra waste heat into the air.",
+    "Planners counter urban heat using reflective roofs, green spaces, and street trees, which cool neighborhoods through both shade and water evaporation."],
+   q: [ {after: 0, q: "What is the extra warmth of cities compared to rural areas called?", o: ["Greenhouse inversion", "Urban heat island effect", "Thermal smog"], a: 1},
+        {after: 1, q: "Why do city streets stay warm after sunset?", o: ["Dark surfaces release stored heat slowly", "There is less cloud cover", "Winds speed up at night"], a: 0},
+        {after: 2, q: "How do plants and moist soil cool the surrounding air?", o: ["By reflecting sound", "By evaporating water", "By blocking all wind"], a: 1},
+        {after: 3, q: "How do tall buildings contribute to city heat?", o: ["They trap warm air and block wind", "They absorb rainwater", "They cool the pavement"], a: 0},
+        {after: 4, q: "Why are street trees especially effective at cooling cities?", o: ["They provide both shade and evaporative cooling", "They require no water", "They replace asphalt roads"], a: 0} ] }
 ];
 const SUMMARY_PROMPT = "In 2-3 sentences, summarise the main idea of the second article.";
 
