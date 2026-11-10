@@ -1,0 +1,11 @@
+*.py
+requirements.txt
+models/
+results/
+data/
+data_sim/
+results_sim/
+__pycache__/
+*.pdf
+*.joblib
+*.task

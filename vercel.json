@@ -1,13 +1,16 @@
 {
   "version": 2,
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "paragaze_cv_pipeline/paragaze/static",
   "rewrites": [
     {
       "source": "/static/(.*)",
-      "destination": "/paragaze_cv_pipeline/paragaze/static/$1"
+      "destination": "/$1"
     },
     {
       "source": "/",
-      "destination": "/paragaze_cv_pipeline/paragaze/static/index.html"
+      "destination": "/index.html"
     }
   ]
 }
