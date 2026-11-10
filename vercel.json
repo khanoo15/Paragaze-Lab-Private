@@ -2,15 +2,14 @@
   "version": 2,
   "framework": null,
   "buildCommand": "",
-  "outputDirectory": "paragaze_cv_pipeline/paragaze/static",
   "rewrites": [
     {
       "source": "/static/(.*)",
-      "destination": "/$1"
+      "destination": "/paragaze_cv_pipeline/paragaze/static/$1"
     },
     {
       "source": "/",
-      "destination": "/index.html"
+      "destination": "/paragaze_cv_pipeline/paragaze/static/index.html"
     }
   ]
 }

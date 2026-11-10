@@ -2,15 +2,14 @@
   "version": 2,
   "framework": null,
   "buildCommand": "",
-  "outputDirectory": "static",
   "rewrites": [
     {
       "source": "/static/(.*)",
-      "destination": "/$1"
+      "destination": "/static/$1"
     },
     {
       "source": "/",
-      "destination": "/index.html"
+      "destination": "/static/index.html"
     }
   ]
 }

@@ -54,14 +54,17 @@ label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}.row{displ
 const $=s=>document.querySelector(s), main=$('#main'), panel=$('#panel'), overlay=$('#overlay');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let SERVER_MODE = true;
+let BROWSER_TRACKER_INIT = false;
 let LOCAL = { recording:false, phase:'idle', tx:NaN, ty:NaN, rows:[], events:[], meta:{}, latest:null, blinks:[], openEar:0.28 };
 
-// ---------- Browser-side MediaPipe fallback for Vercel / Static deployment ----------
+// ---------- Browser-side MediaPipe tracker for Vercel deployment ----------
 const R_EYE=[33,160,158,133,153,144], L_EYE=[362,385,387,263,373,380], R_IRIS=468, L_IRIS=473;
 const dist=(a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
 const ear6=(P,idx)=>(dist(P[idx[1]],P[idx[5]])+dist(P[idx[2]],P[idx[4]]))/(2*dist(P[idx[0]],P[idx[3]])+1e-9);
 
 async function initBrowserTracker(){
+  if(BROWSER_TRACKER_INIT) return;
+  BROWSER_TRACKER_INIT = true;
   SERVER_MODE = false;
   $('#camImg').style.display='none';
   const cvs=$('#camCanvas'), ctx=cvs.getContext('2d'), vid=$('#camVideo');
@@ -130,13 +133,7 @@ async function initBrowserTracker(){
   }, 50);
 }
 
-function downloadCSV(filename, text, mime='text/csv'){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([text],{type:mime}));
-  a.download=filename; document.body.appendChild(a); a.click(); a.remove();
-}
-
-function exportBrowserSession(early){
+function buildBrowserPayload(early){
   const pid=LOCAL.meta.participant||'P01';
   const cols=['t','face','ear_l','ear_r','ear','iris_x','iris_y','yaw','pitch','roll','iris_ratio','au7','au4','phase','tx','ty'];
   const fLines=[cols.join(',')];
@@ -148,11 +145,31 @@ function exportBrowserSession(early){
   });
   const faceRate=LOCAL.rows.length?LOCAL.rows.reduce((a,r)=>a+(r.face?1:0),0)/LOCAL.rows.length:0;
   const meta={...LOCAL.meta, n_frames:LOCAL.rows.length, face_rate:faceRate, ended_early:!!early, saved_at:new Date().toISOString()};
+  return { participant: pid, framesCsv: fLines.join('\n'), eventsCsv: eLines.join('\n'), meta, frames: LOCAL.rows.length, face_rate: faceRate };
+}
+
+async function saveBrowserSessionToCloud(early){
+  const payload = buildBrowserPayload(early);
   localStorage.setItem('paragaze_count', String((+(localStorage.getItem('paragaze_count')||0))+1));
-  downloadCSV(`${pid}_frames.csv`, fLines.join('\n'));
-  setTimeout(()=>downloadCSV(`${pid}_events.csv`, eLines.join('\n')), 250);
-  setTimeout(()=>downloadCSV(`${pid}_meta.json`, JSON.stringify(meta,null,1), 'application/json'), 500);
-  return {ok:true, path:`browser downloads (${pid}_frames.csv, ${pid}_events.csv, ${pid}_meta.json)`, frames:LOCAL.rows.length, face_rate:faceRate};
+  try{
+    const r = await fetch('/api/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        participant: payload.participant,
+        framesCsv: payload.framesCsv,
+        eventsCsv: payload.eventsCsv,
+        meta: payload.meta
+      })
+    });
+    const j = await r.json();
+    if(r.ok && j.ok){
+      return { ok:true, path:j.path, frames:payload.frames, face_rate:payload.face_rate };
+    }
+    return { ok:false, path:`cloud error (${j.error||'check GITHUB_TOKEN in Vercel'})`, frames:payload.frames, face_rate:payload.face_rate };
+  }catch(err){
+    return { ok:false, path:`network error (${err.message||err})`, frames:payload.frames, face_rate:payload.face_rate };
+  }
 }
 
 function localSchedule(group, sec, seedStr){
@@ -205,7 +222,7 @@ const post=async(u,b)=>{
   if(u==='/api/session/end'){
     LOCAL.recording=false; LOCAL.phase='idle';
     LOCAL.events.push([now, b?.early?'session_end_early':'session_end', b?.reason||'completed', '']);
-    return exportBrowserSession(b?.early);
+    return await saveBrowserSessionToCloud(b?.early);
   }
   return {ok:true};
 };
@@ -220,10 +237,17 @@ setInterval(()=>{ if(cur.task && !cur.paused){ ev('activity',cur.task,act); } ac
 
 // Auto-save if user closes/refreshes tab while session is active
 addEventListener('pagehide',()=>{
-  if(cur.sessionActive && SERVER_MODE){
+  if(!cur.sessionActive) return;
+  cur.sessionActive=false;
+  if(SERVER_MODE){
     const blob=new Blob([JSON.stringify({early:true,reason:'page_closed'})],{type:'application/json'});
     navigator.sendBeacon('/api/session/end',blob);
-    cur.sessionActive=false;
+  } else {
+    LOCAL.recording=false;
+    LOCAL.events.push([Date.now()/1000,'session_end_early','page_closed','']);
+    const p=buildBrowserPayload(true);
+    const blob=new Blob([JSON.stringify({participant:p.participant,framesCsv:p.framesCsv,eventsCsv:p.eventsCsv,meta:p.meta})],{type:'application/json'});
+    navigator.sendBeacon('/api/save',blob);
   }
 });
 
@@ -263,9 +287,10 @@ async function endSessionEarly(){
   ovlOff();
   document.querySelectorAll('.toast').forEach(x=>x.remove());
   cur.sessionActive=false;
+  show(`<div class="card"><h2>Saving session data…</h2><p class="hint">Uploading frames and events to repository…</p></div>`);
   const r=await post('/api/session/end',{early:true,reason:'user_button'});
   show(`<div class="card"><h2>Session ended early — data saved</h2><p>Saved ${r.frames} frames (face found in ${(100*r.face_rate).toFixed(0)}%) to <code>${r.path}</code>.</p>
-   <p class="hint">Run <code>python analyze.py --data data --out results</code> to analyse all recorded sessions.</p><button onclick="location.reload()">New session</button></div>`);
+   <button onclick="location.reload()">New session</button></div>`);
 }
 $('#endEarlyBtn').onclick=endSessionEarly;
 
@@ -311,6 +336,7 @@ async function setup(){
     const r=await fetch('/api/assign');
     if(!r.ok) throw new Error('static');
     a=await r.json();
+    if(a.cloud) await initBrowserTracker();
   }catch(e){
     await initBrowserTracker();
     const n=+(localStorage.getItem('paragaze_count')||0);
@@ -345,9 +371,9 @@ async function calibration(){
   }
   d.style.display='none'; if(!cur.sessionActive) return;
   const r=await phase('baseline');
-  show(`<div class="card"><h2>Neutral baseline (30 s)</h2><p>Look at the cross and relax. Blink normally.</p><div style="font-size:90px;text-align:center">+</div>
+  show(`<div class="card"><h2>Neutral baseline (15 s)</h2><p>Look at the cross and relax. Blink normally.</p><div style="font-size:90px;text-align:center">+</div>
     <p class="hint">${r.calibrated?'Calibration OK.':'Calibration failed (face not found) - gaze will use a default mapping.'}</p></div>`);
-  await sleep(30000); if(!cur.sessionActive) return;
+  await sleep(15000); if(!cur.sessionActive) return;
   await runTask(0);
 }
 
@@ -476,9 +502,10 @@ async function questionnaire(){
   $('#fin').onclick=async()=>{ const q={}; ['mental','percep','comm','phys','arousal','valence'].forEach(k=>q[k]=+$('#'+k).value);
     await ev('questionnaire','',JSON.stringify(q));
     cur.sessionActive=false; $('#endEarlyBtn').style.display='none';
+    show(`<div class="card"><h2>Saving session data…</h2><p class="hint">Uploading frames and events to repository…</p></div>`);
     const r=await post('/api/session/end',{early:false});
     show(`<div class="card"><h2>Thank you — session saved</h2><p>Saved ${r.frames} frames (face found in ${(100*r.face_rate).toFixed(0)}%) to <code>${r.path}</code>.</p>
-     <p class="hint">Run <code>python analyze.py --data data --out results</code> once several participants are recorded.</p><button onclick="location.reload()">New session</button></div>`); };
+     <button onclick="location.reload()">New session</button></div>`); };
 }
 setup();
 </script></body></html>
