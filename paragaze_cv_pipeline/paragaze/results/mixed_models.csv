@@ -1,0 +1,21 @@
+model,feature,term,coef,p
+internal notification windows: feature ~ type + duration + task + (1|participant),gaze_dispersion,C(ext_type)[T.email],0.8282839237488338,0.9076112429828362
+internal notification windows: feature ~ type + duration + task + (1|participant),gaze_dispersion,C(ext_type)[T.phone],7.441669375453861,0.3235004848627917
+internal notification windows: feature ~ type + duration + task + (1|participant),gaze_dispersion,C(ext_type)[T.slack],7.21026408430783,0.18350878673377402
+internal notification windows: feature ~ type + duration + task + (1|participant),gaze_dispersion,C(duration)[T.short],-3.598613462544297,0.5996887526504788
+internal notification windows: feature ~ type + duration + task + (1|participant),gaze_dispersion,C(task)[T.reading],-2.475434465563546,0.772744023751177
+internal notification windows: feature ~ type + duration + task + (1|participant),on_task_frac,C(ext_type)[T.email],0.5093016440756719,0.3552790338835392
+internal notification windows: feature ~ type + duration + task + (1|participant),on_task_frac,C(ext_type)[T.phone],0.033812998215411436,0.9536271440670177
+internal notification windows: feature ~ type + duration + task + (1|participant),on_task_frac,C(ext_type)[T.slack],-0.6163323007934612,0.14091909937155198
+internal notification windows: feature ~ type + duration + task + (1|participant),on_task_frac,C(duration)[T.short],0.30992786656086,0.5572501296269581
+internal notification windows: feature ~ type + duration + task + (1|participant),on_task_frac,C(task)[T.reading],0.5476721894909904,0.4083071126594474
+internal notification windows: feature ~ type + duration + task + (1|participant),au7_mean,C(ext_type)[T.email],0.292008353530675,0.7647960938236565
+internal notification windows: feature ~ type + duration + task + (1|participant),au7_mean,C(ext_type)[T.phone],1.1473485039825948,0.26075265009222737
+internal notification windows: feature ~ type + duration + task + (1|participant),au7_mean,C(ext_type)[T.slack],0.4219189314011908,0.5707739456794891
+internal notification windows: feature ~ type + duration + task + (1|participant),au7_mean,C(duration)[T.short],0.8466272622502337,0.34942939215506696
+internal notification windows: feature ~ type + duration + task + (1|participant),au7_mean,C(task)[T.reading],-0.520898682140622,0.6612207511587964
+internal notification windows: feature ~ type + duration + task + (1|participant),offscreen_glances,C(ext_type)[T.email],-0.40094528979335003,0.464848389364957
+internal notification windows: feature ~ type + duration + task + (1|participant),offscreen_glances,C(ext_type)[T.phone],-0.7775701713101021,0.173421424330508
+internal notification windows: feature ~ type + duration + task + (1|participant),offscreen_glances,C(ext_type)[T.slack],1.357030922206905,0.00119795050148626
+internal notification windows: feature ~ type + duration + task + (1|participant),offscreen_glances,C(duration)[T.short],-2.9560856324135543,3.75830445671931e-09
+internal notification windows: feature ~ type + duration + task + (1|participant),offscreen_glances,C(task)[T.reading],-2.767773191655178,3.7612686016295276e-05

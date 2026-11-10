@@ -1,29 +1,43 @@
-// Task material. Replace/extend with longer texts for the real study (aim: ~7 min of reading).
+// Task material.
 const READING = [
- { title: "How sleep shapes memory",
-   paras: [
-    "During the day, the brain records new experiences quickly in the hippocampus. Sleep gives the brain a quiet window to replay these traces and transfer them to the cortex for long-term storage.",
-    "Slow-wave sleep dominates the early part of the night and helps consolidate facts and events. Cutting early sleep short mainly impairs factual recall.",
-    "Rapid-eye-movement (REM) sleep becomes longer toward morning. It supports emotional memory processing and helps form creative connections between ideas.",
-    "In word-pair experiments, volunteers who slept between learning and testing remembered significantly more than those who stayed awake for the same twelve-hour period.",
-    "Even a one-hour daytime nap can protect newly learned material from being forgotten, showing that sleep actively strengthens memory rather than merely blocking distractions."],
-   q: [ {after: 0, q: "Which brain structure initially holds new daily experiences?", o: ["Cerebellum", "Hippocampus", "Brain stem"], a: 1},
-        {after: 1, q: "Which sleep stage is linked to consolidating facts and events?", o: ["Slow-wave sleep", "REM sleep", "Light dozing"], a: 0},
-        {after: 2, q: "When does REM sleep become longest during the night?", o: ["Right at bedtime", "Toward morning", "Only during naps"], a: 1},
-        {after: 3, q: "What did the twelve-hour word-pair studies show?", o: ["Sleepers remembered more than awake participants", "Awake participants performed better", "Sleep made no difference"], a: 0},
-        {after: 4, q: "What does the effect of a one-hour nap suggest about sleep?", o: ["It only reduces interference", "It actively strengthens memory", "It erases old memories"], a: 1} ] },
- { title: "Why cities run hotter than the countryside",
-   paras: [
-    "On calm summer nights, cities can be several degrees warmer than nearby rural areas—a phenomenon known as the urban heat island effect.",
-    "Dark roofs and asphalt absorb sunlight all day and release that stored heat slowly after sunset, keeping city streets warm long into the night.",
-    "Rural plants and moist soil cool the air naturally by evaporating water, whereas paved city surfaces quickly channel rainwater into underground drains.",
-    "Tall buildings trap warm air in narrow street canyons and block cooling winds, while cars, factories, and air conditioners pump extra waste heat into the air.",
-    "Planners counter urban heat using reflective roofs, green spaces, and street trees, which cool neighborhoods through both shade and water evaporation."],
-   q: [ {after: 0, q: "What is the extra warmth of cities compared to rural areas called?", o: ["Greenhouse inversion", "Urban heat island effect", "Thermal smog"], a: 1},
-        {after: 1, q: "Why do city streets stay warm after sunset?", o: ["Dark surfaces release stored heat slowly", "There is less cloud cover", "Winds speed up at night"], a: 0},
-        {after: 2, q: "How do plants and moist soil cool the surrounding air?", o: ["By reflecting sound", "By evaporating water", "By blocking all wind"], a: 1},
-        {after: 3, q: "How do tall buildings contribute to city heat?", o: ["They trap warm air and block wind", "They absorb rainwater", "They cool the pavement"], a: 0},
-        {after: 4, q: "Why are street trees especially effective at cooling cities?", o: ["They provide both shade and evaporative cooling", "They require no water", "They replace asphalt roads"], a: 0} ] }
+  {
+    title: "How bees share where the food is",
+    paras: [
+      "Honey bees live together in a hive. When a bee finds flowers with lots of food, it flies back to tell the others.",
+      "The bee tells them by dancing. It moves in a figure-eight shape on the wall of the hive.",
+      "The angle of the dance shows which way to fly. A longer dance means the flowers are farther away.",
+      "Other bees watch the dance and then fly straight to the flowers. This helps the whole hive find food quickly."
+    ],
+    q: [
+      { after: 0, q: "Where do honey bees live?",
+        o: ["In a hive", "In the ground", "In a river"], a: 0 },
+      { after: 1, q: "How does a bee tell the others about food?",
+        o: ["By buzzing loudly", "By dancing", "By leaving a smell trail"], a: 1 },
+      { after: 2, q: "What does a longer dance mean?",
+        o: ["The food is closer", "The flowers are farther away", "The bee is tired"], a: 1 },
+      { after: 3, q: "What do the other bees do after watching the dance?",
+        o: ["Fly straight to the flowers", "Stay in the hive", "Start their own dance"], a: 0 }
+    ]
+  },
+  {
+    title: "How rainbows form",
+    paras: [
+      "A rainbow appears when sunlight shines through raindrops. You usually see one when the sun is behind you and rain is in front of you.",
+      "Sunlight looks white, but it is really made of many colors. When light enters a raindrop, it bends and splits into these colors.",
+      "The light then bounces off the back of the drop and bends again as it leaves. Each color comes out at a slightly different angle.",
+      "Red appears on the outer edge of the rainbow and violet on the inner edge. Together, the colors make a curved band in the sky."
+    ],
+    q: [
+      { after: 0, q: "What do you need to see a rainbow?",
+        o: ["Snow and wind", "Sunlight and raindrops", "Clouds and fog"], a: 1 },
+      { after: 1, q: "What happens to sunlight inside a raindrop?",
+        o: ["It splits into many colors", "It turns black", "It disappears"], a: 0 },
+      { after: 2, q: "Why do the colors separate?",
+        o: ["They are different sizes", "Each color leaves at a slightly different angle", "The wind pushes them apart"], a: 1 },
+      { after: 3, q: "Which color is on the outer edge of a rainbow?",
+        o: ["Violet", "Blue", "Red"], a: 2 }
+    ]
+  }
 ];
 const SUMMARY_PROMPT = "In 2-3 sentences, summarise the main idea of the second article.";
 

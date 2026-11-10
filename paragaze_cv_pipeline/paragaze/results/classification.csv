@@ -1,0 +1,13 @@
+task,features,model,n,n_participants,balanced_acc,macro_f1,chance
+distraction class (none/internal/external),paragaze,lr,102,3,0.2867383512544803,0.31527777777777777,0.5
+distraction class (none/internal/external),paragaze,rf,102,3,0.478494623655914,0.46596858638743455,0.5
+distraction class (none/internal/external),interaction-log only,lr,102,3,0.8709677419354839,0.6402116402116402,0.5
+distraction class (none/internal/external),interaction-log only,rf,102,3,0.8924731182795699,0.6766011414077362,0.5
+distraction class (none/internal/external),paragaze + log,lr,102,3,0.48566308243727596,0.40350877192982454,0.5
+distraction class (none/internal/external),paragaze + log,rf,102,3,0.5394265232974911,0.5481272654047523,0.5
+job type (reading vs planning),paragaze,lr,93,3,0.6211538461538462,0.5637898686679175,0.5
+job type (reading vs planning),paragaze,rf,93,3,0.45384615384615384,0.3881578947368421,0.5
+job type (reading vs planning),interaction-log only,lr,93,3,0.6065934065934065,0.6085858585858586,0.5
+job type (reading vs planning),interaction-log only,rf,93,3,0.682967032967033,0.6664959016393442,0.5
+job type (reading vs planning),paragaze + log,lr,93,3,0.6032967032967034,0.5516754850088184,0.5
+job type (reading vs planning),paragaze + log,rf,93,3,0.46153846153846156,0.39215686274509803,0.5

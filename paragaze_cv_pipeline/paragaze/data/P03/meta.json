@@ -1,0 +1,13 @@
+{
+ "participant": "P03",
+ "group": "B",
+ "task_order": [
+  "planning",
+  "reading"
+ ],
+ "backend": "mediapipe",
+ "demo": false,
+ "started": "2026-11-04 11:52:40",
+ "n_frames": 5588,
+ "face_rate": 0.8797423049391553
+}

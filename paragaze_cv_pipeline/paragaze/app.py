@@ -8,7 +8,7 @@ app.py - ParaGaze Lab: run the interruption experiment AND the webcam eye-tracki
 Writes one folder per participant in ./data/<id>/ : frames.csv (30 fps paragaze signals),
 events.csv (notifications, probes, self-catches, activity, answers), meta.json.
 """
-import argparse, json, os, time, threading, random, glob
+import argparse, json, os, time, threading, random, glob, atexit
 import numpy as np, pandas as pd
 from flask import Flask, Response, jsonify, request, send_from_directory
 
@@ -45,6 +45,44 @@ def load_model():
     return None
 
 
+def flush_session(stop_rec=False, ended_early=False):
+    """Write current session data to disk (can be called as a checkpoint or at session end)."""
+    with tracker.lock:
+        rows = list(tracker.rows)
+        if stop_rec:
+            tracker.recording = False
+    if stop_rec:
+        tracker.set_phase("idle")
+    with lock:
+        if not S["pid"]:
+            return None
+        ev = list(S["events"])
+        meta = dict(S["meta"])
+        pid = S["pid"]
+        if stop_rec:
+            S["active"] = False
+    d = os.path.join(args.data, pid)
+    os.makedirs(d, exist_ok=True)
+    pd.DataFrame(rows).to_csv(os.path.join(d, "frames.csv"), index=False)
+    pd.DataFrame(ev, columns=["t", "type", "subtype", "detail"]).to_csv(os.path.join(d, "events.csv"), index=False)
+    meta.update(
+        n_frames=len(rows),
+        face_rate=float(np.mean([r["face"] for r in rows])) if rows else 0.0,
+        ended_early=bool(ended_early),
+        saved_at=time.strftime("%Y-%m-%d %H:%M:%S"),
+    )
+    with open(os.path.join(d, "meta.json"), "w") as fp:
+        json.dump(meta, fp, indent=1)
+    return dict(ok=True, path=d, frames=len(rows), face_rate=meta["face_rate"], ended_early=bool(ended_early))
+
+
+@atexit.register
+def _save_on_shutdown():
+    if S.get("active") and S.get("pid"):
+        log("session_end_early", "server_shutdown")
+        flush_session(stop_rec=True, ended_early=True)
+
+
 # ----------------------------------------------------------------- pages / video
 @app.route("/")
 def index():
@@ -73,7 +111,7 @@ def live_metrics():
     out = dict(backend=tracker.backend.name, face=0, recording=tracker.recording)
     if cur:
         out.update(face=int(cur["face"]), ear=cur["ear"], yaw=cur["yaw"], pitch=cur["pitch"])
-    if len(rows) > 60:
+    if len(rows) > 30:
         df = F.prepare_frames(pd.DataFrame(rows), S["W"], S["open_ear"])
         last60 = df[df.t0 > df.t0.iloc[-1] - 60]
         out["blinks_60s"] = len(F.blink_events(last60))
@@ -111,19 +149,27 @@ def assign():
 
 @app.route("/api/schedule")
 def schedule():
-    """Pre-generated, seeded interruption + probe schedule for one task (seconds from task start)."""
+    """Pre-generated, seeded interruption + probe schedule for one task (seconds from task start).
+    Paced so notifications reliably appear in both Planning and Reading tasks even if completed in ~60-90 s."""
     group, sec, seed = request.args.get("group"), float(request.args.get("sec", 420)), request.args.get("seed", "1")
     rnd = random.Random(seed)
-    ext, t = [], rnd.uniform(25, 45)
+    ext, t = [], rnd.uniform(12, 20)
     if group == "B":
-        while t < sec - 40:
+        types_bag = []
+        while t < sec - 15:
+            if not types_bag:
+                types_bag = list(EXT_TYPES)
+                rnd.shuffle(types_bag)
+            typ = types_bag.pop()
             long_ = rnd.random() < .5
-            ext.append(dict(at=round(t, 1), type=rnd.choice(EXT_TYPES), length="long" if long_ else "short", dur=18 if long_ else 6))
-            t += rnd.uniform(45, 90) if not args.demo else rnd.uniform(25, 40)
-    probes, t = [], rnd.uniform(180, 300) if not args.demo else rnd.uniform(50, 80)
-    while t < sec - 30:
-        if not any(abs(t - e["at"]) < 25 for e in ext): probes.append(round(t, 1))
-        t += rnd.uniform(180, 300) if not args.demo else rnd.uniform(60, 90)
+            dur = 18 if long_ else 6
+            ext.append(dict(at=round(t, 1), type=typ, length="long" if long_ else "short", dur=dur))
+            t += dur + (rnd.uniform(16, 28) if not args.demo else rnd.uniform(12, 20))
+    probes, t = [], rnd.uniform(55, 85) if not args.demo else rnd.uniform(35, 55)
+    while t < sec - 20:
+        if not any(abs(t - e["at"]) < 15 for e in ext):
+            probes.append(round(t, 1))
+        t += rnd.uniform(75, 120) if not args.demo else rnd.uniform(45, 70)
     return jsonify(ext=ext, probes=probes)
 
 
@@ -157,27 +203,34 @@ def phase():
             df = pd.DataFrame(tracker.rows)
         d = F.prepare_frames(df, S["W"])
         S["open_ear"], S["stats"] = float(d.open_ear.iloc[0]), F.baseline_stats(d)
+    if ph in ("reading", "planning", "questionnaire"):
+        flush_session(stop_rec=False, ended_early=False)        # auto-checkpoint at each phase transition
     return jsonify(ok=True, calibrated=S["W"] is not None)
 
 
 @app.route("/api/event", methods=["POST"])
 def event():
-    j = request.json
-    log(j["type"], j.get("subtype", ""), json.dumps(j["detail"]) if isinstance(j.get("detail"), (dict, list)) else str(j.get("detail", "")))
+    j = request.json or {}
+    typ = j.get("type", "")
+    log(typ, j.get("subtype", ""), json.dumps(j["detail"]) if isinstance(j.get("detail"), (dict, list)) else str(j.get("detail", "")))
+    if typ in ("task_end", "submit", "questionnaire"):
+        flush_session(stop_rec=False, ended_early=False)        # checkpoint whenever a task is submitted/ended
     return jsonify(ok=True)
 
 
 @app.route("/api/session/end", methods=["POST"])
 def end():
-    rows = tracker.stop_recording(); tracker.set_phase("idle")
-    with lock:
-        ev = list(S["events"]); meta = dict(S["meta"]); pid = S["pid"]; S["active"] = False
-    d = os.path.join(args.data, pid); os.makedirs(d, exist_ok=True)
-    pd.DataFrame(rows).to_csv(os.path.join(d, "frames.csv"), index=False)
-    pd.DataFrame(ev, columns=["t", "type", "subtype", "detail"]).to_csv(os.path.join(d, "events.csv"), index=False)
-    meta.update(n_frames=len(rows), face_rate=float(np.mean([r["face"] for r in rows])) if rows else 0.0)
-    json.dump(meta, open(os.path.join(d, "meta.json"), "w"), indent=1)
-    return jsonify(ok=True, path=d, frames=len(rows), face_rate=meta["face_rate"])
+    j = request.get_json(silent=True) or {}
+    early = bool(j.get("early", False))
+    reason = j.get("reason", "")
+    if early:
+        log("session_end_early", reason or "user_ended_early")
+    else:
+        log("session_end", "completed")
+    res = flush_session(stop_rec=True, ended_early=early)
+    if res is None:
+        return jsonify(ok=False, error="no active session")
+    return jsonify(res)
 
 
 if __name__ == "__main__":

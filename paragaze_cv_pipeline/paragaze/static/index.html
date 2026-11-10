@@ -4,63 +4,298 @@
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--acc:#2f5bea;--ok:#12805c;--bad:#c0392b;--line:#e3e7ee}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line);gap:12px}
 header b{letter-spacing:.3px}#timer{font-variant-numeric:tabular-nums;color:var(--mut)}
 main{max-width:860px;margin:24px auto;padding:0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:16px}
 button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
-button.sec{background:#fff;color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+button.sec{background:#fff;color:var(--acc)}button.danger{background:var(--bad);border-color:var(--bad);color:#fff;padding:6px 12px;font-size:14px}button:disabled{opacity:.45;cursor:default}
 input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%}
-label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}.row{display:flex;gap:12px}.row>*{flex:1}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}.row{display:flex;gap:8px}.row>*{flex:1}
 .q{margin:14px 0;padding:12px;background:#f2f5ff;border-radius:8px}.q label{display:flex;gap:8px;align-items:center;color:var(--ink);margin:4px 0}.q input{width:auto}
 .act{display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
 .act.on{background:#e8efff;border-color:var(--acc)}.rule{font-size:14px}.rule.ok{color:var(--ok)}.rule.no{color:var(--bad)}
 #panel{position:fixed;right:12px;bottom:12px;width:250px;background:#10151dee;color:#e6edf6;border-radius:12px;padding:10px;font-size:12px;z-index:5}
-#panel img{width:100%;border-radius:8px;display:block}#panel .k{display:flex;justify-content:space-between}
+#panel img,#panel canvas{width:100%;border-radius:8px;display:block}#panel .k{display:flex;justify-content:space-between}
 #panel.hide{display:none}.bar{height:6px;background:#2a3444;border-radius:3px;margin:2px 0 6px}.bar i{display:block;height:100%;background:#59d0a0;border-radius:3px}
 #calibdot{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#e8452c;box-shadow:0 0 0 8px #e8452c44;z-index:20;display:none}
 #overlay{position:fixed;inset:0;background:#0b1220ee;color:#fff;z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
 #overlay.show{display:flex}#overlay .box{background:#fff;color:var(--ink);padding:26px;border-radius:14px;max-width:460px;width:100%;text-align:left}
-.toast{position:fixed;z-index:25;background:#fff;border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:12px 14px;box-shadow:0 8px 26px #0003;max-width:320px}
+.toast{position:fixed;z-index:25;background:#fff;color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:14px 16px;box-shadow:0 8px 26px #0003;max-width:340px;text-align:left}
+.toast-hdr{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+.toast-close{background:transparent;border:none;color:var(--mut);font-size:18px;line-height:1;padding:2px 6px;border-radius:6px;cursor:pointer}
+.toast-close:hover{background:#f2f4f7;color:var(--bad)}
 .t-slack{right:16px;bottom:210px;border-left-color:#7b3fe4}.t-chat{left:16px;bottom:24px;border-left-color:#12805c;border-radius:20px}
 .t-phone{top:0;left:50%;transform:translateX(-50%);width:min(520px,94vw);max-width:none;border-radius:0 0 14px 14px;border-left:none;border-top:5px solid #e8452c}
 .t-email{right:16px;top:70px;border-left-color:#d98b00}
 .shake{animation:sh .4s 3}@keyframes sh{25%{transform:translate(-50%,0) rotate(-1.5deg)}75%{transform:translate(-50%,0) rotate(1.5deg)}}
 .pb{height:5px;background:#e3e7ee;margin-top:8px;border-radius:3px}.pb i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .hint{color:var(--mut);font-size:14px}.zone{position:fixed;left:16px;top:70px;z-index:6}
+.zone.active{background:var(--bad);color:#fff;border-color:var(--bad)}
 </style></head><body>
-<header><b>ParaGaze Lab</b><span id="timer"></span><span class="hint" id="stat">camera: …</span></header>
+<header>
+  <b>ParaGaze Lab</b>
+  <span id="timer"></span>
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="danger" id="endEarlyBtn" style="display:none" title="End the session now and save all recorded data">End &amp; Save Early</button>
+    <span class="hint" id="stat">camera: …</span>
+  </div>
+</header>
 <main id="main"></main>
-<button class="sec zone" id="zone" style="display:none" title="Hotkey F2">I just caught myself mind-wandering (F2)</button>
+<button class="sec zone" id="zone" style="display:none" title="Hotkey F2">Log External Interruption — someone came / room event (F2)</button>
 <div id="calibdot"></div><div id="overlay"></div>
 <div id="panel"><div style="display:flex;justify-content:space-between"><b>Researcher panel</b><span style="cursor:pointer" onclick="panel.classList.add('hide')">hide (F9)</span></div>
-<img src="/video" alt="camera"><div class="k"><span>backend</span><b id="m_b"></b></div><div class="k"><span>face</span><b id="m_f"></b></div>
+<img id="camImg" src="/video" alt="camera"><canvas id="camCanvas" width="320" height="240" style="display:none"></canvas><video id="camVideo" playsinline muted style="display:none"></video>
+<div class="k"><span>backend</span><b id="m_b"></b></div><div class="k"><span>face</span><b id="m_f"></b></div>
 <div class="k"><span>eye openness (EAR)</span><b id="m_e"></b></div><div class="k"><span>blinks / last 60 s</span><b id="m_bl"></b></div>
 <div class="k"><span>on-screen gaze (5 s)</span><b id="m_g"></b></div><div id="m_pred"></div></div>
 <script src="/static/content.js"></script>
 <script>
 const $=s=>document.querySelector(s), main=$('#main'), panel=$('#panel'), overlay=$('#overlay');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());
+let SERVER_MODE = true;
+let LOCAL = { recording:false, phase:'idle', tx:NaN, ty:NaN, rows:[], events:[], meta:{}, latest:null, blinks:[], openEar:0.28 };
+
+// ---------- Browser-side MediaPipe fallback for Vercel / Static deployment ----------
+const R_EYE=[33,160,158,133,153,144], L_EYE=[362,385,387,263,373,380], R_IRIS=468, L_IRIS=473;
+const dist=(a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+const ear6=(P,idx)=>(dist(P[idx[1]],P[idx[5]])+dist(P[idx[2]],P[idx[4]]))/(2*dist(P[idx[0]],P[idx[3]])+1e-9);
+
+async function initBrowserTracker(){
+  SERVER_MODE = false;
+  $('#camImg').style.display='none';
+  const cvs=$('#camCanvas'), ctx=cvs.getContext('2d'), vid=$('#camVideo');
+  cvs.style.display='block';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+    vid.srcObject=stream; await vid.play();
+  }catch(err){
+    $('#m_b').textContent='no-webcam'; return;
+  }
+  let faceLandmarker=null;
+  try{
+    const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    faceLandmarker=await vision.FaceLandmarker.createFromOptions(fileset,{
+      baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
+      runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true
+    });
+    $('#m_b').textContent='mediapipe-web';
+  }catch(err){
+    $('#m_b').textContent='webcam-basic';
+  }
+  let closedRun=0;
+  setInterval(()=>{
+    if(vid.readyState<2) return;
+    const w=cvs.width, h=cvs.height, t=Date.now()/1000;
+    ctx.drawImage(vid,0,0,w,h);
+    const row={t,face:0,ear_l:NaN,ear_r:NaN,ear:NaN,iris_x:NaN,iris_y:NaN,yaw:NaN,pitch:NaN,roll:NaN,iris_ratio:NaN,au7:NaN,au4:NaN,phase:LOCAL.phase,tx:LOCAL.tx,ty:LOCAL.ty};
+    if(faceLandmarker){
+      try{
+        const res=faceLandmarker.detectForVideo(vid, performance.now());
+        if(res.faceLandmarks && res.faceLandmarks.length){
+          const lm=res.faceLandmarks[0];
+          const P=lm.map(p=>({x:p.x*w, y:p.y*h}));
+          row.face=1;
+          row.ear_r=ear6(P,R_EYE); row.ear_l=ear6(P,L_EYE); row.ear=(row.ear_r+row.ear_l)/2;
+          const offs=[], ratios=[];
+          for(const [eye,iris] of [[R_EYE,R_IRIS],[L_EYE,L_IRIS]]){
+            const c1=P[eye[0]], c2=P[eye[3]], ew=dist(c1,c2)+1e-9;
+            const cx=(c1.x+c2.x)/2, vy=(P[eye[1]].y+P[eye[2]].y+P[eye[4]].y+P[eye[5]].y)/4;
+            offs.push([(P[iris].x-cx)/ew, (P[iris].y-vy)/ew]);
+            const xs=[P[iris+1].x,P[iris+2].x,P[iris+3].x,P[iris+4].x];
+            ratios.push((Math.max(...xs)-Math.min(...xs))/ew);
+            ctx.fillStyle='#00ff00'; ctx.beginPath(); ctx.arc(P[iris].x,P[iris].y,3,0,Math.PI*2); ctx.fill();
+          }
+          row.iris_x=(offs[0][0]+offs[1][0])/2; row.iris_y=(offs[0][1]+offs[1][1])/2;
+          row.iris_ratio=(ratios[0]+ratios[1])/2;
+          const nose=lm[1], lCorner=lm[33], rCorner=lm[263], chin=lm[152];
+          row.yaw=((nose.x-(lCorner.x+rCorner.x)/2))*180;
+          row.pitch=((nose.y-(lCorner.y+rCorner.y+chin.y)/3))*140;
+          row.roll=Math.atan2(rCorner.y-lCorner.y, rCorner.x-lCorner.x)*180/Math.PI;
+          if(res.faceBlendshapes && res.faceBlendshapes.length){
+            const b={}; res.faceBlendshapes[0].categories.forEach(c=>b[c.categoryName]=c.score);
+            row.au7=((b.eyeSquintLeft||0)+(b.eyeSquintRight||0))/2;
+            row.au4=((b.browDownLeft||0)+(b.browDownRight||0))/2;
+          }
+          if(LOCAL.phase==='baseline' && row.ear>0.15) LOCAL.openEar=0.98*LOCAL.openEar+0.02*row.ear;
+          if(row.ear < 0.7*LOCAL.openEar){ closedRun++; }
+          else { if(closedRun>=1 && closedRun<=15) LOCAL.blinks.push(t); closedRun=0; }
+        }
+      }catch(e){}
+    }
+    LOCAL.blinks=LOCAL.blinks.filter(bt=>t-bt<=60);
+    LOCAL.latest=row;
+    if(LOCAL.recording) LOCAL.rows.push(row);
+  }, 50);
+}
+
+function downloadCSV(filename, text, mime='text/csv'){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:mime}));
+  a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function exportBrowserSession(early){
+  const pid=LOCAL.meta.participant||'P01';
+  const cols=['t','face','ear_l','ear_r','ear','iris_x','iris_y','yaw','pitch','roll','iris_ratio','au7','au4','phase','tx','ty'];
+  const fLines=[cols.join(',')];
+  LOCAL.rows.forEach(r=>fLines.push(cols.map(c=>Number.isNaN(r[c])||r[c]==null?'':r[c]).join(',')));
+  const eLines=['t,type,subtype,detail'];
+  LOCAL.events.forEach(([t,tp,sub,det])=>{
+    const s=String(det??'').replace(/"/g,'""');
+    eLines.push(`${t},${tp},${sub},"${s}"`);
+  });
+  const faceRate=LOCAL.rows.length?LOCAL.rows.reduce((a,r)=>a+(r.face?1:0),0)/LOCAL.rows.length:0;
+  const meta={...LOCAL.meta, n_frames:LOCAL.rows.length, face_rate:faceRate, ended_early:!!early, saved_at:new Date().toISOString()};
+  localStorage.setItem('paragaze_count', String((+(localStorage.getItem('paragaze_count')||0))+1));
+  downloadCSV(`${pid}_frames.csv`, fLines.join('\n'));
+  setTimeout(()=>downloadCSV(`${pid}_events.csv`, eLines.join('\n')), 250);
+  setTimeout(()=>downloadCSV(`${pid}_meta.json`, JSON.stringify(meta,null,1), 'application/json'), 500);
+  return {ok:true, path:`browser downloads (${pid}_frames.csv, ${pid}_events.csv, ${pid}_meta.json)`, frames:LOCAL.rows.length, face_rate:faceRate};
+}
+
+function localSchedule(group, sec, seedStr){
+  let h=2166136261>>>0;
+  for(let i=0;i<seedStr.length;i++) h=Math.imul(h^seedStr.charCodeAt(i),16777619)>>>0;
+  const rnd=()=>{ h+=0x6D2B79F5; let t=Math.imul(h^(h>>>15),1|h); t^=t+Math.imul(t^(t>>>7),61|t); return ((t^(t>>>14))>>>0)/4294967296; };
+  const unif=(a,b)=>a+rnd()*(b-a);
+  const ext=[]; let t=unif(12,20);
+  const types=['slack','email','phone','chat'];
+  if(group==='B'){
+    let bag=[];
+    while(t<sec-15){
+      if(!bag.length) bag=[...types].sort(()=>rnd()-0.5);
+      const typ=bag.pop(), long_=rnd()<0.5, dur=long_?18:6;
+      ext.push({at:+t.toFixed(1), type:typ, length:long_?'long':'short', dur});
+      t+=dur+unif(16,28);
+    }
+  }
+  const probes=[]; t=unif(55,85);
+  while(t<sec-20){
+    if(!ext.some(e=>Math.abs(t-e.at)<15)) probes.push(+t.toFixed(1));
+    t+=unif(75,120);
+  }
+  return {ext, probes};
+}
+
+const post=async(u,b)=>{
+  if(SERVER_MODE){
+    try{
+      const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+      if(r.ok) return await r.json();
+    }catch(e){}
+  }
+  const now=Date.now()/1000;
+  if(u==='/api/session/start'){
+    LOCAL.rows=[]; LOCAL.events=[[now,'session_start','','']]; LOCAL.recording=true;
+    LOCAL.meta={participant:b.participant, group:b.group, task_order:b.order, backend:$('#m_b').textContent||'mediapipe-web', demo:false, started:new Date().toISOString()};
+    return {ok:true, backend:LOCAL.meta.backend};
+  }
+  if(u==='/api/phase'){
+    const prev=LOCAL.phase; LOCAL.phase=b.phase; LOCAL.tx=b.tx??NaN; LOCAL.ty=b.ty??NaN;
+    if(b.phase!==prev && b.phase!=='calib_point') LOCAL.events.push([now,'phase',b.phase,'']);
+    return {ok:true, calibrated:true};
+  }
+  if(u==='/api/event'){
+    const det=typeof b.detail==='object'?JSON.stringify(b.detail):String(b.detail??'');
+    LOCAL.events.push([now, b.type, b.subtype||'', det]);
+    return {ok:true};
+  }
+  if(u==='/api/session/end'){
+    LOCAL.recording=false; LOCAL.phase='idle';
+    LOCAL.events.push([now, b?.early?'session_end_early':'session_end', b?.reason||'completed', '']);
+    return exportBrowserSession(b?.early);
+  }
+  return {ok:true};
+};
 const ev=(type,subtype='',detail='')=>post('/api/event',{type,subtype,detail});
-let CFG={}, cur={task:null}, act={keys:0,scrolls:0,moves:0,clicks:0};
+let CFG={}, cur={task:null,extActive:false,sessionActive:false,timers:[],clk:null,dismissToast:null}, act={keys:0,scrolls:0,moves:0,clicks:0};
 
 // ---------- activity logging (interaction-log baseline + resumption lag) ----------
-addEventListener('keydown',e=>{act.keys++; if(e.key==='F2'){e.preventDefault();selfCatch()} if(e.key==='F9'){panel.classList.toggle('hide')}});
+addEventListener('keydown',e=>{act.keys++; if(e.key==='F2'){e.preventDefault();toggleExternalEvent()} if(e.key==='F9'){panel.classList.toggle('hide')}});
 addEventListener('wheel',()=>act.scrolls++); addEventListener('scroll',()=>act.scrolls++,true);
 addEventListener('mousemove',()=>act.moves++); addEventListener('click',()=>act.clicks++);
 setInterval(()=>{ if(cur.task && !cur.paused){ ev('activity',cur.task,act); } act={keys:0,scrolls:0,moves:0,clicks:0}; },1000);
-function selfCatch(){ if(cur.task){ ev('self_catch',cur.task); const z=$('#zone'); z.textContent='logged ✓'; setTimeout(()=>z.textContent='I just caught myself mind-wandering (F2)',1200);} }
-$('#zone').onclick=selfCatch;
+
+// Auto-save if user closes/refreshes tab while session is active
+addEventListener('pagehide',()=>{
+  if(cur.sessionActive && SERVER_MODE){
+    const blob=new Blob([JSON.stringify({early:true,reason:'page_closed'})],{type:'application/json'});
+    navigator.sendBeacon('/api/session/end',blob);
+    cur.sessionActive=false;
+  }
+});
+
+function toggleExternalEvent(){
+  if(!cur.task) return;
+  const z=$('#zone');
+  if(!cur.extActive){
+    cur.extActive=true;
+    ev('ext_event_start',cur.task,'person_or_room');
+    z.classList.add('active');
+    z.textContent='🔴 External Interruption Active — click / F2 when back on task';
+  } else {
+    cur.extActive=false;
+    ev('ext_event_end',cur.task,'person_or_room');
+    z.classList.remove('active');
+    z.textContent='External interruption logged ✓';
+    setTimeout(()=>{ if(!cur.extActive) z.textContent='Log External Interruption — someone came / room event (F2)'; },1500);
+  }
+}
+$('#zone').onclick=toggleExternalEvent;
+
+async function endSessionEarly(){
+  if(!cur.sessionActive) return;
+  if(!confirm('End the session early and save all data recorded so far?')) return;
+  if(cur.dismissToast) cur.dismissToast('session_ended_early');
+  if(cur.extActive){ cur.extActive=false; await ev('ext_event_end',cur.task||'','person_or_room'); }
+  if(cur.task){
+    await ev('task_end',cur.task,JSON.stringify({why:'ended_early',elapsed_s:cur.t0?(Date.now()-cur.t0)/1000:0}));
+    cur.task=null;
+  }
+  (cur.timers||[]).forEach(clearTimeout);
+  if(cur.clk) clearInterval(cur.clk);
+  $('#calibdot').style.display='none';
+  $('#zone').style.display='none';
+  $('#endEarlyBtn').style.display='none';
+  $('#timer').textContent='';
+  ovlOff();
+  document.querySelectorAll('.toast').forEach(x=>x.remove());
+  cur.sessionActive=false;
+  const r=await post('/api/session/end',{early:true,reason:'user_button'});
+  show(`<div class="card"><h2>Session ended early — data saved</h2><p>Saved ${r.frames} frames (face found in ${(100*r.face_rate).toFixed(0)}%) to <code>${r.path}</code>.</p>
+   <p class="hint">Run <code>python analyze.py --data data --out results</code> to analyse all recorded sessions.</p><button onclick="location.reload()">New session</button></div>`);
+}
+$('#endEarlyBtn').onclick=endSessionEarly;
 
 // ---------- live panel ----------
-setInterval(async()=>{ try{ const m=await (await fetch('/api/live')).json();
-  $('#m_b').textContent=m.backend||''; $('#m_f').textContent=m.face?'yes':'NO'; $('#m_e').textContent=m.ear!=null&&m.ear==m.ear?m.ear.toFixed(2):'-';
-  $('#m_bl').textContent=m.blinks_60s??'-'; $('#m_g').textContent=m.on_task_frac_5s!=null?(100*m.on_task_frac_5s).toFixed(0)+'%':'-';
-  $('#stat').textContent='camera: '+(m.face?'face found':'no face'); let h='';
-  for(const k of ['pred_distraction','pred_job']) if(m[k]){ h+='<div style="margin-top:6px"><b>'+(k==='pred_job'?'Task type':'Distraction')+'</b></div>';
-    for(const [c,p] of Object.entries(m[k])) h+='<div class="k"><span>'+c+'</span><span>'+(100*p).toFixed(0)+'%</span></div><div class="bar"><i style="width:'+100*p+'%"></i></div>'; }
-  $('#m_pred').innerHTML=h; }catch(e){} },500);
+setInterval(async()=>{
+  try{
+    if(SERVER_MODE){
+      const r=await fetch('/api/live');
+      if(!r.ok) throw new Error('no backend');
+      const m=await r.json();
+      $('#m_b').textContent=m.backend||''; $('#m_f').textContent=m.face?'yes':'NO'; $('#m_e').textContent=m.ear!=null&&m.ear==m.ear?m.ear.toFixed(2):'-';
+      $('#m_bl').textContent=m.blinks_60s??'-'; $('#m_g').textContent=m.on_task_frac_5s!=null?(100*m.on_task_frac_5s).toFixed(0)+'%':'-';
+      $('#stat').textContent='camera: '+(m.face?'face found':'no face'); let h='';
+      for(const k of ['pred_distraction','pred_job']) if(m[k]){ h+='<div style="margin-top:6px"><b>'+(k==='pred_job'?'Task type':'Distraction')+'</b></div>';
+        for(const [c,p] of Object.entries(m[k])) h+='<div class="k"><span>'+c+'</span><span>'+(100*p).toFixed(0)+'%</span></div><div class="bar"><i style="width:'+100*p+'%"></i></div>'; }
+      $('#m_pred').innerHTML=h;
+    } else if(LOCAL.latest){
+      const m=LOCAL.latest;
+      $('#m_f').textContent=m.face?'yes':'NO';
+      $('#m_e').textContent=Number.isFinite(m.ear)?m.ear.toFixed(2):'-';
+      $('#m_bl').textContent=LOCAL.blinks.length;
+      const w5=LOCAL.rows.slice(-100);
+      const onTask=w5.length?w5.filter(r=>r.face && Math.abs(r.yaw||0)<25).length/w5.length:null;
+      $('#m_g').textContent=onTask!=null?(100*onTask).toFixed(0)+'%':'-';
+      $('#stat').textContent='camera: '+(m.face?'face found':'no face');
+    }
+  }catch(e){
+    if(SERVER_MODE) initBrowserTracker();
+  }
+},500);
 
 // ---------- helpers ----------
 function show(html){ main.innerHTML=html; scrollTo(0,0); }
@@ -71,42 +306,76 @@ function beep(f=880,d=.18){ try{ const c=new (window.AudioContext||window.webkit
 
 // ---------- setup ----------
 async function setup(){
-  const a=await (await fetch('/api/assign')).json(); CFG.demo=a.demo;
+  let a;
+  try{
+    const r=await fetch('/api/assign');
+    if(!r.ok) throw new Error('static');
+    a=await r.json();
+  }catch(e){
+    await initBrowserTracker();
+    const n=+(localStorage.getItem('paragaze_count')||0);
+    a={participant:'P'+String(n+1).padStart(2,'0'), group:n%2===0?'A':'B', order:Math.floor(n/2)%2===0?['reading','planning']:['planning','reading'], demo:false};
+  }
+  CFG.demo=a.demo;
   show(`<div class="card"><h2>ParaGaze Lab — session setup</h2>
-   <p class="hint">Webcam study of eye behaviour ("paragaze") during interruptions. Place the face in the camera panel (bottom right), keep lighting steady, and avoid moving the laptop.</p>
+   <p class="hint">Webcam study of eye behaviour ("paragaze") during <b>Internal</b> (on-screen notifications) and <b>External</b> (real-world / someone entering or speaking) interruptions.</p>
    <div class="row"><div><label>Participant ID</label><input id="pid" value="${a.participant}"></div>
-   <div><label>Group (A = no interruptions, B = interrupted)</label><select id="grp"><option ${a.group=='A'?'selected':''}>A</option><option ${a.group=='B'?'selected':''}>B</option></select></div>
+   <div><label>Group (A = no on-screen notifications, B = with notifications)</label><select id="grp"><option ${a.group=='A'?'selected':''}>A</option><option ${a.group=='B'?'selected':''}>B</option></select></div>
    <div><label>Task order</label><select id="ord"><option value="reading,planning" ${a.order[0]=='reading'?'selected':''}>Reading → Planning</option><option value="planning,reading" ${a.order[0]=='planning'?'selected':''}>Planning → Reading</option></select></div></div>
    <label><input type="checkbox" id="consent" style="width:auto"> I consent to my webcam video features (not the raw video) being recorded for this study.</label>
    <p class="hint">Group and order are pre-filled by alternating assignment (counterbalanced). ${a.demo?'<b>DEMO mode: short tasks.</b>':''}</p>
    <button id="go">Start session</button></div>`);
   $('#go').onclick=async()=>{ if(!$('#consent').checked) return alert('Consent is required.');
     CFG.pid=$('#pid').value; CFG.group=$('#grp').value; CFG.order=$('#ord').value.split(','); CFG.sec=CFG.demo?150:420;
-    const r=await post('/api/session/start',{participant:CFG.pid,group:CFG.group,order:CFG.order}); CFG.backend=r.backend; await calibration(); };
+    const r=await post('/api/session/start',{participant:CFG.pid,group:CFG.group,order:CFG.order}); CFG.backend=r.backend;
+    cur.sessionActive=true; $('#endEarlyBtn').style.display='inline-block';
+    await calibration(); };
 }
 
 // ---------- calibration + baseline ----------
 async function calibration(){
+  if(!cur.sessionActive) return;
   show(`<div class="card"><h2>Calibration</h2><p>A red dot will appear at 5 positions. Keep your head still and follow it with your eyes only. Starts in 3 s.</p></div>`);
-  await phase('calib_point',.5,.5); await sleep(3000); await phase('calib',.5,.5); show('');
+  await phase('calib_point',.5,.5); await sleep(3000); if(!cur.sessionActive) return;
+  await phase('calib',.5,.5); show('');
   const pts=[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]], d=$('#calibdot'); d.style.display='block';
-  for(const [x,y] of pts){ d.style.left=(x*innerWidth)+'px'; d.style.top=(y*innerHeight)+'px'; await post('/api/phase',{phase:'calib',tx:x,ty:y}); await sleep(2400); }
-  d.style.display='none'; const r=await phase('baseline');
+  for(const [x,y] of pts){
+    if(!cur.sessionActive){ d.style.display='none'; return; }
+    d.style.left=(x*innerWidth)+'px'; d.style.top=(y*innerHeight)+'px'; await post('/api/phase',{phase:'calib',tx:x,ty:y}); await sleep(2400);
+  }
+  d.style.display='none'; if(!cur.sessionActive) return;
+  const r=await phase('baseline');
   show(`<div class="card"><h2>Neutral baseline (30 s)</h2><p>Look at the cross and relax. Blink normally.</p><div style="font-size:90px;text-align:center">+</div>
     <p class="hint">${r.calibrated?'Calibration OK.':'Calibration failed (face not found) - gaze will use a default mapping.'}</p></div>`);
-  await sleep(30000); await runTask(0);
+  await sleep(30000); if(!cur.sessionActive) return;
+  await runTask(0);
 }
 
 // ---------- task runner with interruption scheduler ----------
 async function runTask(i){
+  if(!cur.sessionActive) return;
   if(i>=2) return questionnaire();
-  const task=CFG.order[i]; cur={task,paused:false}; await phase(task); await ev('task_start',task);
-  const sched=await (await fetch(`/api/schedule?group=${CFG.group}&sec=${CFG.sec}&seed=${CFG.pid}-${task}`)).json();
+  const task=CFG.order[i];
   const t0=Date.now(), timers=[], clk=clock(CFG.sec,task==='reading'?'Reading task':'Planning task');
-  $('#zone').style.display='block';
+  cur={...cur,task,paused:false,extActive:false,t0,timers,clk};
+  await phase(task); await ev('task_start',task);
+  let sched;
+  if(SERVER_MODE){
+    try{
+      const r=await fetch(`/api/schedule?group=${CFG.group}&sec=${CFG.sec}&seed=${CFG.pid}-${task}`);
+      sched=r.ok?await r.json():localSchedule(CFG.group,CFG.sec,`${CFG.pid}-${task}`);
+    }catch(e){ sched=localSchedule(CFG.group,CFG.sec,`${CFG.pid}-${task}`); }
+  } else {
+    sched=localSchedule(CFG.group,CFG.sec,`${CFG.pid}-${task}`);
+  }
+  const z=$('#zone'); z.style.display='block'; z.classList.remove('active'); z.textContent='Log External Interruption — someone came / room event (F2)';
   sched.ext.forEach(e=>timers.push(setTimeout(()=>interrupt(e),e.at*1000)));
   sched.probes.forEach(p=>timers.push(setTimeout(()=>probe(),p*1000)));
-  const finish=async(why)=>{ timers.forEach(clearTimeout); clearInterval(clk); $('#zone').style.display='none'; ovlOff();
+  const finish=async(why)=>{
+    if(!cur.sessionActive) return;
+    if(cur.dismissToast) cur.dismissToast('task_finished');
+    if(cur.extActive){ cur.extActive=false; await ev('ext_event_end',task,'person_or_room'); }
+    timers.forEach(clearTimeout); clearInterval(clk); z.style.display='none'; ovlOff();
     document.querySelectorAll('.toast').forEach(x=>x.remove());
     await ev('task_end',task,JSON.stringify({why,elapsed_s:(Date.now()-t0)/1000})); cur.task=null; await runTask(i+1); };
   cur.finish=finish; timers.push(setTimeout(()=>finish('timeout'),CFG.sec*1000));
@@ -147,33 +416,57 @@ function planningUI(finish){
     if(viol.length===0 || confirm('Some rules are still violated. Submit anyway?')) finish('submitted'); };
 }
 
-// ---------- interruptions (group B) ----------
+// ---------- internal interruptions (on-screen notifications, group B) ----------
 const MSG={slack:['Team chat','Priya: Are you free to check the slide numbers before 3?'],email:['New mail','Subject: Updated invoice for your review (2 attachments)'],
            phone:['Phone alert','Missed call from "Home" · 2 new messages'],chat:['Ping','Sam sent you a message: "quick q?"']};
 async function interrupt(e){
-  if(!cur.task) return; cur.paused=true; const [title,body]=MSG[e.type];
-  await ev('ext_start',e.type,e.length); const t=document.createElement('div'); t.className='toast t-'+e.type;
-  if(e.type==='phone'){ beep(660,.25); setTimeout(()=>beep(880,.25),300); t.classList.add('shake'); } if(e.type==='chat') beep(1040,.12); if(e.type==='slack') beep(520,.12);
+  if(!cur.task || !cur.sessionActive) return;
+  cur.paused=true; const [title,body]=MSG[e.type];
+  await ev('int_notif_start',e.type,e.length);
+  const t=document.createElement('div'); t.className='toast t-'+e.type;
+  if(e.type==='phone'){ beep(660,.25); setTimeout(()=>beep(880,.25),300); t.classList.add('shake'); }
+  if(e.type==='chat') beep(1040,.12);
+  if(e.type==='slack') beep(520,.12);
   const blocking=e.length==='long';
-  t.innerHTML=`<b>${title}</b><br>${body}<div class="pb"><i id="pb" style="width:0%"></i></div>`+(blocking?'<div class="hint" style="margin-top:6px">Please read and wait…</div>':'');
-  if(blocking){ ovl(''); overlay.style.background='#0b1220cc'; overlay.appendChild(t); t.style.position='static'; t.style.maxWidth='420px'; t.style.transform='none'; t.style.margin='0 auto'; } else document.body.appendChild(t);
-  const t0=Date.now(); const iv=setInterval(()=>{ const i=$('#pb'); if(i) i.style.width=Math.min(100,(Date.now()-t0)/(e.dur*10))+'%'; },100);
-  await sleep(e.dur*1000); clearInterval(iv); t.remove(); if(blocking) { ovlOff(); overlay.style.background=''; }
-  cur.paused=false; await ev('ext_end',e.type,e.length);
+  t.innerHTML=`<div class="toast-hdr"><b style="color:var(--ink)">${title}</b><button type="button" class="toast-close" id="closeToastBtn" title="Dismiss notification">✕</button></div><div style="color:var(--ink)">${body}</div><div class="pb"><i id="pb" style="width:0%"></i></div>`+(blocking?'<div class="hint" style="margin-top:6px;color:var(--mut)">Please read (or click ✕ to dismiss)…</div>':'');
+  if(blocking){
+    ovl(''); overlay.style.background='#0b1220cc'; overlay.appendChild(t);
+    t.style.position='static'; t.style.maxWidth='420px'; t.style.width='100%'; t.style.transform='none'; t.style.margin='0 auto';
+  } else {
+    document.body.appendChild(t);
+  }
+  const t0=Date.now();
+  const iv=setInterval(()=>{ const i=$('#pb'); if(i) i.style.width=Math.min(100,(Date.now()-t0)/(e.dur*10))+'%'; },100);
+  await new Promise(resolve=>{
+    let done=false;
+    const finishToast=()=>{ if(done) return; done=true; clearTimeout(tm); resolve(); };
+    const tm=setTimeout(finishToast, e.dur*1000);
+    cur.dismissToast=finishToast;
+    const btn=t.querySelector('#closeToastBtn');
+    if(btn) btn.onclick=(evClick)=>{ evClick.stopPropagation(); ev('int_notif_dismissed',e.type,e.length); finishToast(); };
+  });
+  cur.dismissToast=null;
+  clearInterval(iv); t.remove();
+  if(blocking){ ovlOff(); overlay.style.background=''; }
+  cur.paused=false;
+  await ev('int_notif_end',e.type,e.length);
 }
 
-// ---------- thought probe (internal interruptions) ----------
+// ---------- interruption check probe (internal notification vs external person/event) ----------
 async function probe(){
-  if(!cur.task) return; cur.paused=true; await ev('probe_shown',cur.task);
-  ovl(`<div class="box"><h3>Quick check</h3><p>Just before this message, where was your attention?</p>
-   <p><button id="p1" style="width:100%">On the task</button></p><p><button class="sec" id="p2" style="width:100%">Off task — my own thoughts (mind-wandering)</button></p>
-   <p><button class="sec" id="p3" style="width:100%">Off task — something in the environment</button></p></div>`);
-  const ans=await new Promise(r=>{ $('#p1').onclick=()=>r('no'); $('#p2').onclick=()=>r('yes'); $('#p3').onclick=()=>r('env'); });
+  if(!cur.task || !cur.sessionActive || cur.paused) return;
+  cur.paused=true; await ev('probe_shown',cur.task);
+  ovl(`<div class="box"><h3>Quick check</h3><p>Just before this message, were you interrupted?</p>
+   <p><button id="p1" style="width:100%">No — focused on the task</button></p>
+   <p><button class="sec" id="p2" style="width:100%">External interruption — someone came / external event in the room</button></p>
+   <p><button class="sec" id="p3" style="width:100%">Internal interruption — distracted by an on-screen notification</button></p></div>`);
+  const ans=await new Promise(r=>{ $('#p1').onclick=()=>r('no'); $('#p2').onclick=()=>r('external_env'); $('#p3').onclick=()=>r('internal_notif'); });
   await ev('probe',cur.task,ans); ovlOff(); cur.paused=false;
 }
 
 // ---------- questionnaire + end ----------
 async function questionnaire(){
+  if(!cur.sessionActive) return;
   await phase('questionnaire'); $('#timer').textContent='';
   const sl=(id,l,lo,hi,max=7)=>`<label>${l}</label><input type="range" id="${id}" min="1" max="${max}" value="${Math.ceil(max/2)}"><div class="row hint"><span>${lo}</span><span style="text-align:right">${hi}</span></div>`;
   show(`<div class="card"><h2>Final questionnaire</h2><p class="hint">Rate each task (average of the two for now).</p>
@@ -181,7 +474,9 @@ async function questionnaire(){
    ${sl('phys','Physical demand','low','high')}${sl('arousal','Arousal (how activated/tense did you feel?)','calm','excited',9)}${sl('valence','Valence (how pleasant did the session feel?)','unpleasant','pleasant',9)}
    <br><button id="fin">Finish & save</button></div>`);
   $('#fin').onclick=async()=>{ const q={}; ['mental','percep','comm','phys','arousal','valence'].forEach(k=>q[k]=+$('#'+k).value);
-    await ev('questionnaire','',JSON.stringify(q)); const r=await post('/api/session/end');
+    await ev('questionnaire','',JSON.stringify(q));
+    cur.sessionActive=false; $('#endEarlyBtn').style.display='none';
+    const r=await post('/api/session/end',{early:false});
     show(`<div class="card"><h2>Thank you — session saved</h2><p>Saved ${r.frames} frames (face found in ${(100*r.face_rate).toFixed(0)}%) to <code>${r.path}</code>.</p>
      <p class="hint">Run <code>python analyze.py --data data --out results</code> once several participants are recorded.</p><button onclick="location.reload()">New session</button></div>`); };
 }

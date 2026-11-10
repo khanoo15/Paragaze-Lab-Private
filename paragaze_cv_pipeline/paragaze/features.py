@@ -24,7 +24,7 @@ def fit_gaze_map(calib: pd.DataFrame, alpha=1.0):
     """Ridge regression from [iris_x, iris_y, yaw, pitch] to screen (tx, ty) in [0,1]."""
     c = calib.dropna(subset=["iris_x", "iris_y", "yaw", "pitch", "tx", "ty"])
     c = c[c.face == 1]
-    if len(c) < 30:
+    if len(c) < 15:
         return None
     X = np.c_[c[["iris_x", "iris_y", "yaw", "pitch"]].values, np.ones(len(c))]
     Y = c[["tx", "ty"]].values
@@ -48,7 +48,7 @@ def prepare_frames(df: pd.DataFrame, W=None, open_ear=None):
     df = df.sort_values("t").reset_index(drop=True).copy()
     df["t0"] = df.t - df.t.iloc[0]
     df["gx"], df["gy"] = apply_gaze_map(df.fillna({"iris_x": 0, "iris_y": 0, "yaw": 0, "pitch": 0}), W)
-    # blink = EAR below 70% of this person's open-eye level for >= 2 frames (~66 ms)
+    # blink = EAR below 70% of this person's open-eye level for >= 2 frames
     if open_ear is None:
         open_ear = df.loc[(df.phase.isin(["baseline", "calib"])) & (df.face == 1), "ear"].median()
         if not np.isfinite(open_ear):
@@ -60,15 +60,20 @@ def prepare_frames(df: pd.DataFrame, W=None, open_ear=None):
 
 
 def blink_events(df):
-    """Return list of (start_t, duration_s) for runs of closed frames of 2..20 frames."""
+    """Return list of (start_t, duration_s) for runs of closed frames of 1..20 frames (~40..800 ms)."""
+    if len(df) < 2:
+        return []
     c = df.closed.values.astype(int)
     d = np.diff(np.r_[0, c, 0])
     starts, ends = np.where(d == 1)[0], np.where(d == -1)[0]
+    t0 = df.t0.values
+    dt_med = float(np.median(np.diff(t0))) if len(t0) > 1 else (1.0 / FPS)
     ev = []
     for s, e in zip(starts, ends):
         n = e - s
-        if 2 <= n <= 20:
-            ev.append((df.t0.values[s], n / FPS))
+        dur_s = (t0[min(e, len(t0) - 1)] - t0[s]) if e < len(t0) else n * dt_med
+        if 1 <= n <= 20 and 0.04 <= dur_s <= 0.85:
+            ev.append((t0[s], dur_s))
     return ev
 
 
@@ -78,7 +83,9 @@ def window_features(w: pd.DataFrame):
     n = len(w)
     if n < 10:
         return f
-    dur = n / FPS
+    t0 = w.t0.values
+    dur = float(t0[-1] - t0[0]) if t0[-1] > t0[0] else (n / FPS)
+    eff_fps = (n - 1) / dur if dur > 0 else FPS
     face = w.face.values == 1
     f["on_task_frac"] = float(np.mean(face & (w.gx.values > -0.05) & (w.gx.values < 1.05)
                                       & (w.gy.values > -0.05) & (w.gy.values < 1.05)))
@@ -86,7 +93,7 @@ def window_features(w: pd.DataFrame):
     if len(g) >= 5:
         gx, gy = g.gx.values, g.gy.values
         f["gaze_dispersion"] = float(np.sqrt(np.var(gx) + np.var(gy)))
-        v = np.hypot(np.diff(gx), np.diff(gy)) * FPS            # screen-widths / s
+        v = np.hypot(np.diff(gx), np.diff(gy)) * eff_fps        # screen-widths / s
         f["gaze_stability"] = float(1.0 / (1.0 + np.median(v)))
         f["gaze_shift_rate"] = float(np.sum(np.diff((v > 1.5).astype(int)) == 1) / dur)  # saccade-like onsets /s
         f["head_var"] = float(np.nanstd(g.yaw) + np.nanstd(g.pitch) + np.nanstd(g.roll))
@@ -95,7 +102,7 @@ def window_features(w: pd.DataFrame):
             x = g[col].values
             if np.isfinite(x).any():
                 f[name + "_mean"] = float(np.nanmean(x))
-                f[name + "_onset"] = float(np.nanmax(np.diff(x)) * FPS) if len(x) > 2 else np.nan
+                f[name + "_onset"] = float(np.nanmax(np.diff(x)) * eff_fps) if len(x) > 2 else np.nan
         if np.isfinite(g.iris_ratio.values).any():
             f["iris_ratio"] = float(np.nanmean(g.iris_ratio))
     ev = blink_events(w)
@@ -119,7 +126,7 @@ def baseline_stats(df, win_s=5.0):
     """Per-person mean/std of each feature over the neutral-baseline phase (the normaliser)."""
     b = df[df.phase == "baseline"]
     rows = []
-    if len(b) > win_s * FPS * 1.5:
+    if len(b) > 25:
         b = b.copy(); b["t0"] = b.t - b.t.iloc[0]
         rows = [window_features(w) for _, w in sliding(b, win_s, win_s / 2)]
     if not rows:

@@ -1,0 +1,10 @@
+participant,category,subtype,duration,resumption_lag_s
+P02,internal_notification,phone,long,16.474083423614502
+P02,internal_notification,chat,long,15.650513172149658
+P02,internal_notification,chat,short,2.350097417831421
+P02,internal_notification,slack,short,12.361769914627075
+P02,internal_notification,email,short,0.6613192558288574
+P03,internal_notification,email,short,0.9520456790924072
+P03,internal_notification,slack,long,2.4534823894500732
+P03,internal_notification,email,long,6.505913734436035
+P03,internal_notification,chat,long,7.272481441497803

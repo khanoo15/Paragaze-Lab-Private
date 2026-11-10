@@ -1,15 +1,17 @@
 """
 simulate.py - SYNTHETIC participants in exactly the same file format the real app writes.
 Purpose: demonstrate/test the analysis + classifiers before real data exist.
-!! The effects below are ASSUMED (loosely based on the mind-wandering / interruption literature);
-   results obtained from this data are NOT scientific findings.
+Definitions:
+  - internal: on-screen notifications (slack, email, phone, chat pop-ups inside the app)
+  - external: physical / real-world events (someone comes to talk, head turns off-screen)
+!! The effects below are ASSUMED; results obtained from this data are NOT scientific findings.
 Usage: python simulate.py --n 24 --task-sec 240 --out data_sim
 """
 import argparse, json, os
 import numpy as np, pandas as pd
 
 FPS = 30
-EXT_TYPES = ["slack", "email", "phone", "chat"]       # generic labels (team-chat, mail, phone alert, chat ping)
+NOTIF_TYPES = ["slack", "email", "phone", "chat"]       # on-screen notification types (internal)
 
 
 def gen_participant(rng, pid, group, order, task_sec):
@@ -31,32 +33,33 @@ def gen_participant(rng, pid, group, order, task_sec):
         segs.append((task, t, t + task_sec, np.nan, np.nan))
         events.append((t, "phase", task, "")); events.append((t, "task_start", task, ""))
         task_seg[task] = (t, t + task_sec)
-        # internal episodes (all participants), external (group B)
+        # external episodes (someone comes / room event - all participants)
         tt = t + 25
         while True:
             tt += rng.exponential(55)
             if tt > t + task_sec - 25: break
-            plan.append((tt, tt + rng.uniform(5, 9), "internal", "")); tt += 15
+            dur_ext = rng.uniform(6, 11)
+            plan.append((tt, tt + dur_ext, "external", "person_or_room"))
+            events.append((tt, "ext_event_start", task, "person_or_room"))
+            events.append((tt + dur_ext, "ext_event_end", task, "person_or_room"))
+            tt += dur_ext + 15
+        # internal episodes (on-screen notifications - group B)
         if group == "B":
             tt = t + 20
             while True:
                 tt += rng.uniform(22, 40)
                 if tt > t + task_sec - 30: break
-                typ = EXT_TYPES[rng.integers(4)]
+                typ = NOTIF_TYPES[rng.integers(4)]
                 long_ = rng.random() < .5
                 d = 18 if long_ else 6
                 if any(not (tt + d + 12 < a or tt > b + 12) for a, b, k, s in plan): continue
-                plan.append((tt, tt + d, "external", typ))
-                events.append((tt, "ext_start", typ, "long" if long_ else "short"))
-                events.append((tt + d, "ext_end", typ, "long" if long_ else "short"))
+                plan.append((tt, tt + d, "internal", typ))
+                events.append((tt, "int_notif_start", typ, "long" if long_ else "short"))
+                events.append((tt + d, "int_notif_end", typ, "long" if long_ else "short"))
                 tt += d
         t += task_sec
         events.append((t, "task_end", task, ""))
     total = t
-    # internal reports: self-catch (60%) at the end of the episode + small delay, else probe
-    for a, b, k, s in plan:
-        if k == "internal":
-            events.append((b + rng.uniform(1, 3), "self_catch" if rng.random() < .6 else "probe", "", "yes"))
     # ---- frame loop
     n = int(total * FPS)
     ts = np.arange(n) / FPS
@@ -68,7 +71,7 @@ def gen_participant(rng, pid, group, order, task_sec):
         if ph in ("reading", "planning"): task_of[m] = ph
     for a, b, k, s in plan:
         m = (ts >= a) & (ts < b); state[m] = k; sub[m] = s
-        if k == "external":                                  # 8 s recovery after return
+        if k in ("internal", "external"):                    # 8 s recovery after return
             m2 = (ts >= b) & (ts < b + 8); state[m2] = "recover"
     gx = np.full(n, .5); gy = np.full(n, .5); yaw = np.zeros(n); pitch = np.zeros(n); roll = np.zeros(n)
     ear = np.zeros(n); au7 = np.zeros(n); au4 = np.zeros(n); iris = np.zeros(n)
@@ -89,13 +92,15 @@ def gen_participant(rng, pid, group, order, task_sec):
             hv = ppl["hv"]; shift = .05 if read else .13
             fixdur = rng.exponential(.28 if read else .35)
             tgt = None
-            if s == "internal":                               # blank stare / decoupling
-                rate, a7, a4, shift, fixdur = rate * .7, a7 * .6, a4 * .6, .02, 1.2
-            elif s == "external":
+            if s == "external":                               # person comes / room event: turn head off-screen
+                rate, a7, a4, shift, fixdur = rate * 1.3, a7 * .8, a4 * .8, .18, .6
+                tgt = (1.35, .4)
+                yaw[i] += 32; pitch[i] += 8; hv = hv * 3.5
+            elif s == "internal":                             # on-screen notification pop-up
                 shift, fixdur = .03, 1.0
                 if sub[i] == "slack":    tgt, rate = (.88, .88), rate * 1.1
                 elif sub[i] == "email":  tgt, rate, a4 = (.5, .45), rate * .8, a4 + .12
-                elif sub[i] == "phone":  tgt, rate, hv = (.5, 1.15), rate * 1.3, hv * 4
+                elif sub[i] == "phone":  tgt, rate, hv = (.5, .10), rate * 1.3, hv * 2.0
                 elif sub[i] == "chat":   tgt, rate = (.12, .9), rate * 1.5
             elif s == "recover":
                 rate, a4, shift = rate * 1.5, a4 + .08, shift * .6
@@ -107,14 +112,12 @@ def gen_participant(rng, pid, group, order, task_sec):
                             np.clip(cur[1] + (.03 if cur[0] >= .8 else 0), .15, .85))
                     cur = base
                 else:
-                    cur = (np.clip(base[0] + rng.normal(0, shift * 1.5), -.1, 1.2), np.clip(base[1] + rng.normal(0, shift * 1.5), -.1, 1.3))
+                    cur = (np.clip(base[0] + rng.normal(0, shift * 1.5), -.2, 1.5), np.clip(base[1] + rng.normal(0, shift * 1.5), -.2, 1.5))
             gx[i], gy[i] = cur[0] + rng.normal(0, .008), cur[1] + rng.normal(0, .008)
-            if s == "external" and sub[i] == "phone":
-                yaw[i] += 30; pitch[i] += 15
         yaw[i] += rng.normal(0, hv); pitch[i] += rng.normal(0, hv * .7); roll[i] = rng.normal(0, hv * .4)
         # blinks
         if blink_left == 0 and rng.random() < max(rate + ppl["blink"], 2) / 60 / FPS:
-            blink_left = rng.integers(3, 9) if s != "internal" else rng.integers(5, 12)
+            blink_left = rng.integers(3, 9)
         if blink_left > 0:
             ear[i] = .08; blink_left -= 1
         else:
@@ -129,16 +132,16 @@ def gen_participant(rng, pid, group, order, task_sec):
     # sprinkle tracking dropouts
     drop = rng.random(n) < .002
     df.loc[drop, ["face"]] = 0
-    # activity log (1 Hz): fewer keys during interruptions / internal drift
+    # activity log (1 Hz): fewer keys during interruptions
     act = []
     for sec in range(int(total)):
         i = sec * FPS + 15
         s, task = state[i], task_of[i]
         if task == "":
             continue
-        k = rng.poisson(0.2 if task == "reading" else 1.8) if s in ("on", "recover") else rng.poisson(.1)
-        sc = rng.poisson(1.2 if task == "reading" else .3) if s in ("on", "recover") else rng.poisson(.1)
-        mv = rng.poisson(5) if s in ("on", "recover") else rng.poisson(1 if s == "internal" else 4)
+        k = rng.poisson(0.2 if task == "reading" else 1.8) if s in ("on", "recover") else rng.poisson(.05)
+        sc = rng.poisson(1.2 if task == "reading" else .3) if s in ("on", "recover") else rng.poisson(.05)
+        mv = rng.poisson(5) if s in ("on", "recover") else rng.poisson(1 if s == "external" else 4)
         act.append((1.7e9 + sec, "activity", task, json.dumps(dict(keys=int(k), scrolls=int(sc), moves=int(mv), clicks=int(rng.poisson(.2))))))
     ev = pd.DataFrame([(1.7e9 + a, b, c, d) for a, b, c, d in events] + act, columns=["t", "type", "subtype", "detail"]).sort_values("t")
     meta = dict(participant=pid, group=group, task_order=order, backend="simulated", synthetic=True, task_sec=task_sec)
