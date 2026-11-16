@@ -10,15 +10,15 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
-  const token = process.env.GITHUB_TOKEN;
-  const repo = process.env.GITHUB_REPO || "khanoo15/Paragaze-Lab-Private";
-  const branch = process.env.GITHUB_BRANCH || "main";
+  const token = (process.env.GITHUB_TOKEN || "").trim();
+  const repo = (process.env.GITHUB_REPO || "khanoo15/Paragaze-Lab-Private").trim();
+  const branch = (process.env.GITHUB_BRANCH || "main").trim();
   if (!token) {
     return res.status(500).json({ ok: false, error: "GITHUB_TOKEN environment variable is not set in Vercel" });
   }
 
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
     let pid = String(body.participant || "P01").replace(/[^a-zA-Z0-9_-]/g, "") || "P01";
     const framesCsv = String(body.framesCsv || "");
     const eventsCsv = String(body.eventsCsv || "");
@@ -47,78 +47,40 @@ export default async function handler(req, res) {
           metaObj.participant = pid;
         }
       }
+    } else {
+      const errTxt = await dirRes.text();
+      return res.status(dirRes.status).json({
+        ok: false,
+        error: `Cannot access ${repo} (HTTP ${dirRes.status}): ${errTxt}`,
+      });
     }
 
     const metaJson = JSON.stringify(metaObj, null, 1);
     const basePath = `paragaze_cv_pipeline/paragaze/data/${pid}`;
 
-    // 2. Get latest commit SHA on branch
-    const refRes = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/${branch}`, { headers });
-    if (!refRes.ok) {
-      const errTxt = await refRes.text();
-      return res.status(500).json({ ok: false, error: `GitHub ref error: ${errTxt}` });
-    }
-    const refData = await refRes.json();
-    const latestCommitSha = refData.object.sha;
-
-    const commitRes = await fetch(`https://api.github.com/repos/${repo}/git/commits/${latestCommitSha}`, { headers });
-    const commitData = await commitRes.json();
-    const baseTreeSha = commitData.tree.sha;
-
-    // 3. Create blobs for frames.csv, events.csv, meta.json
-    const createBlob = async (content) => {
-      const bRes = await fetch(`https://api.github.com/repos/${repo}/git/blobs`, {
-        method: "POST",
+    // Helper to create or update a file via GitHub Contents API
+    const putFile = async (relPath, textContent, message) => {
+      const url = `https://api.github.com/repos/${repo}/contents/${relPath}`;
+      const b64 = Buffer.from(textContent, "utf-8").toString("base64");
+      const putRes = await fetch(url, {
+        method: "PUT",
         headers,
-        body: JSON.stringify({ content, encoding: "utf-8" }),
+        body: JSON.stringify({
+          message,
+          content: b64,
+          branch,
+        }),
       });
-      if (!bRes.ok) throw new Error(await bRes.text());
-      const bData = await bRes.json();
-      return bData.sha;
+      if (!putRes.ok) {
+        const t = await putRes.text();
+        throw new Error(`PUT ${relPath} failed (${putRes.status}): ${t}`);
+      }
     };
 
-    const [framesSha, eventsSha, metaSha] = await Promise.all([
-      createBlob(framesCsv),
-      createBlob(eventsCsv),
-      createBlob(metaJson),
-    ]);
-
-    // 4. Create tree
-    const treeRes = await fetch(`https://api.github.com/repos/${repo}/git/trees`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        base_tree: baseTreeSha,
-        tree: [
-          { path: `${basePath}/frames.csv`, mode: "100644", type: "blob", sha: framesSha },
-          { path: `${basePath}/events.csv`, mode: "100644", type: "blob", sha: eventsSha },
-          { path: `${basePath}/meta.json`, mode: "100644", type: "blob", sha: metaSha },
-        ],
-      }),
-    });
-    if (!treeRes.ok) throw new Error(await treeRes.text());
-    const treeData = await treeRes.json();
-
-    // 5. Create commit
-    const newCommitRes = await fetch(`https://api.github.com/repos/${repo}/git/commits`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        message: `Save session data for ${pid} (${metaObj.ended_early ? "ended early" : "completed"})`,
-        tree: treeData.sha,
-        parents: [latestCommitSha],
-      }),
-    });
-    if (!newCommitRes.ok) throw new Error(await newCommitRes.text());
-    const newCommitData = await newCommitRes.json();
-
-    // 6. Update branch ref
-    const updateRefRes = await fetch(`https://api.github.com/repos/${repo}/git/refs/heads/${branch}`, {
-      method: "PATCH",
-      headers,
-      body: JSON.stringify({ sha: newCommitData.sha, force: false }),
-    });
-    if (!updateRefRes.ok) throw new Error(await updateRefRes.text());
+    // Save meta.json, events.csv, and frames.csv sequentially so GitHub creates a clean commit chain
+    await putFile(`${basePath}/meta.json`, metaJson, `Save ${pid} meta.json`);
+    await putFile(`${basePath}/events.csv`, eventsCsv, `Save ${pid} events.csv`);
+    await putFile(`${basePath}/frames.csv`, framesCsv, `Save ${pid} frames.csv`);
 
     return res.status(200).json({
       ok: true,

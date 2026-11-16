@@ -343,8 +343,10 @@ async function setup(){
     a={participant:'P'+String(n+1).padStart(2,'0'), group:n%2===0?'A':'B', order:Math.floor(n/2)%2===0?['reading','planning']:['planning','reading'], demo:false};
   }
   CFG.demo=a.demo;
+  const tokHtml = a.cloud ? `<p style="padding:8px 12px;border-radius:8px;font-size:14px;background:${a.token_ok?'#e6f4ea':'#fce8e6'};color:${a.token_ok?'#137333':'#c5221f'}"><b>${a.token_ok?'✓ GitHub Token Verified:':'⚠ GitHub Token Issue:'}</b> ${a.token_msg}</p>` : '';
   show(`<div class="card"><h2>ParaGaze Lab — session setup</h2>
    <p class="hint">Webcam study of eye behaviour ("paragaze") during <b>Internal</b> (on-screen notifications) and <b>External</b> (real-world / someone entering or speaking) interruptions.</p>
+   ${tokHtml}
    <div class="row"><div><label>Participant ID</label><input id="pid" value="${a.participant}"></div>
    <div><label>Group (A = no on-screen notifications, B = with notifications)</label><select id="grp"><option ${a.group=='A'?'selected':''}>A</option><option ${a.group=='B'?'selected':''}>B</option></select></div>
    <div><label>Task order</label><select id="ord"><option value="reading,planning" ${a.order[0]=='reading'?'selected':''}>Reading → Planning</option><option value="planning,reading" ${a.order[0]=='planning'?'selected':''}>Planning → Reading</option></select></div></div>
