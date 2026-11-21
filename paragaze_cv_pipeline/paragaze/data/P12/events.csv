@@ -1,0 +1,5 @@
+t,type,subtype,detail
+1795292154.6,session_start,,""
+1795292157.605,phase,calib,""
+1795292169.616,phase,baseline,""
+1795292174.742,session_end_early,user_button,""
