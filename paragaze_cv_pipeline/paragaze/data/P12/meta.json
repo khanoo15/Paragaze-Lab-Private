@@ -1,0 +1,15 @@
+{
+ "participant": "P12",
+ "group": "B",
+ "task_order": [
+  "planning",
+  "reading"
+ ],
+ "backend": "no-webcam",
+ "demo": false,
+ "started": "2026-11-21T20:15:54.600Z",
+ "n_frames": 0,
+ "face_rate": 0,
+ "ended_early": true,
+ "saved_at": "2026-11-21T20:16:14.744Z"
+}
