@@ -1,0 +1,15 @@
+{
+ "participant": "P23",
+ "group": "A",
+ "task_order": [
+  "reading",
+  "planning"
+ ],
+ "backend": "mediapipe-web",
+ "demo": false,
+ "started": "2026-11-23T08:14:35.247Z",
+ "n_frames": 3408,
+ "face_rate": 0.869131455399061,
+ "ended_early": true,
+ "saved_at": "2026-11-23T08:18:33.027Z"
+}
